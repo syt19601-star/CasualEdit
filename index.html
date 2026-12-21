@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casual Edit - استوديو المونتاج الذكي</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">🎬 Casual Edit</div>
+        <span class="badge">بواسطة أحمد</span>
+    </header>
+
+    <main class="editor-container">
+        <div class="preview-section">
+            <video id="videoPreview" controls playsinline></video>
+            <div id="uploadPrompt" class="upload-box">
+                <input type="file" id="videoInput" accept="video/*" hidden>
+                <button onclick="document.getElementById('videoInput').click()" class="btn-primary">
+                    📁 اختر فيديو للبدء
+                </button>
+                <p>المعالجة تتم على جهازك مباشرة وبخصوصية تامة</p>
+            </div>
+        </div>
+
+        <div class="tools-panel" id="toolsPanel" style="display: none;">
+            <h3>أدوات التعديل</h3>
+            
+            <div class="tool-group">
+                <label>✂️ قص الفيديو (بالثواني):</label>
+                <div class="row">
+                    <input type="number" id="startTime" placeholder="البداية (0)" min="0" value="0">
+                    <input type="number" id="endTime" placeholder="النهاية (10)" min="1">
+                </div>
+            </div>
+
+            <div class="tool-group">
+                <label>⚡ سرعة الفيديو:</label>
+                <select id="speedSelect">
+                    <option value="1">عادية (1x)</option>
+                    <option value="0.5">بطيء (0.5x)</option>
+                    <option value="1.5">سريع (1.5x)</option>
+                    <option value="2">مضاعف (2x)</option>
+                </select>
+            </div>
+
+            <div class="tool-group">
+                <label>🎨 الفلاتر:</label>
+                <select id="filterSelect">
+                    <option value="none">بدون فلتر</option>
+                    <option value="grayscale">أبيض وأسود</option>
+                    <option value="contrast">تباين سينمائي</option>
+                </select>
+            </div>
+
+            <button id="exportBtn" class="btn-export">🚀 تصدير الفيديو</button>
+            <p id="statusText" class="status"></p>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
