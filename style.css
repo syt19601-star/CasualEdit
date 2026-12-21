@@ -1,0 +1,95 @@
+:root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --primary: #3b82f6;
+    --accent: #10b981;
+    --text: #f8fafc;
+}
+
+* { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 25px;
+    background: var(--panel);
+    border-bottom: 1px solid #334155;
+}
+
+.logo { font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+.badge { background: #334155; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; }
+
+.editor-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1200px;
+    margin: auto;
+    width: 100%;
+}
+
+.preview-section {
+    flex: 2;
+    min-width: 300px;
+    background: #000;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 350px;
+    position: relative;
+    overflow: hidden;
+}
+
+video { width: 100%; max-height: 500px; display: none; }
+
+.upload-box { text-align: center; padding: 20px; }
+
+.tools-panel {
+    flex: 1;
+    min-width: 280px;
+    background: var(--panel);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.tool-group { margin-bottom: 18px; }
+.tool-group label { display: block; margin-bottom: 8px; font-weight: 600; }
+
+.row { display: flex; gap: 10px; }
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #475569;
+    background: var(--bg);
+    color: var(--text);
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-primary { background: var(--primary); color: white; width: auto; padding: 12px 24px; }
+.btn-export { background: var(--accent); color: white; margin-top: 10px; }
+button:hover { opacity: 0.9; }
+.status { text-align: center; margin-top: 12px; font-size: 0.9rem; color: #94a3b8; }
