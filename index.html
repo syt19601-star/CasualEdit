@@ -1,162 +1,156 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Casual Edit Pro - استوديو المونتاج المتكامل</title>
-    <script src="coi-serviceworker.js"></script>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://jsdelivr.net"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casual Edit Pro</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <div class="brand">
-            <span class="logo">🎬 Casual Edit</span>
-            <span class="pro-tag">PRO</span>
+  <header>
+    <div class="brand">
+      <span class="logo">🎬 Casual Edit</span>
+      <span class="pro-tag">PRO</span>
+    </div>
+    <div class="author">تطوير: أحمد</div>
+  </header>
+  <main class="workspace">
+    <div class="stage">
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="videoPreview" controls playsinline></video>
+        <div id="textPreviewOverlay" class="text-overlay-preview"></div>
+      </div>
+      <div id="uploadZone" class="upload-zone">
+        <input type="file" id="videoInput" accept="video/*" hidden>
+        <button type="button" class="btn-upload" onclick="document.getElementById('videoInput').click()">
+          📁 استيراد فيديو للمشروع
+        </button>
+        <p>يدعم MP4, MOV, WebM • معالجة محلية 100%</p>
+      </div>
+      <div class="timeline-bar" id="timelineBar" style="display:none;">
+        <div class="time-info">
+          <span>البداية: <b id="lblStart">0.0</b>ث</span>
+          <span>المدة: <b id="lblDuration">0.0</b>ث</span>
+          <span>النهاية: <b id="lblEnd">0.0</b>ث</span>
         </div>
-        <div class="author">تطوير: أحمد</div>
-    </header>
-
-    <main class="workspace">
-        <div class="stage">
-            <div class="video-wrapper" id="videoWrapper">
-                <video id="videoPreview" controls playsinline></video>
-                <div id="textPreviewOverlay" class="text-overlay-preview"></div>
-            </div>
-            
-            <div id="uploadZone" class="upload-zone">
-                <input type="file" id="videoInput" accept="video/*" hidden>
-                <button type="button" class="btn-upload" onclick="document.getElementById('videoInput').click()">
-                    📁 استيراد فيديو للمشروع
-                </button>
-                <p>يدعم MP4, MOV, WebM • معالجة محلية 100%</p>
-            </div>
-
-            <div class="timeline-bar" id="timelineBar" style="display:none;">
-                <div class="time-info">
-                    <span>البداية: <b id="lblStart">0.0</b>ث</span>
-                    <span>المدة الكلية: <b id="lblDuration">0.0</b>ث</span>
-                    <span>النهاية: <b id="lblEnd">0.0</b>ث</span>
-                </div>
-                <div class="sliders">
-                    <input type="range" id="rangeStart" min="0" step="0.1" value="0">
-                    <input type="range" id="rangeEnd" min="0" step="0.1" value="10">
-                </div>
-            </div>
+        <div class="sliders">
+          <input type="range" id="rangeStart" min="0" step="0.1" value="0">
+          <input type="range" id="rangeEnd" min="0" step="0.1" value="10">
         </div>
+      </div>
+    </div>
+    <div class="sidebar" id="editorTools" style="display:none;">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" onclick="openTab(event, 'tab-cut')">✂️ قص</button>
+        <button type="button" class="tab-btn" onclick="openTab(event, 'tab-text')">🔤 نص</button>
+        <button type="button" class="tab-btn" onclick="openTab(event, 'tab-color')">🎨 ألوان</button>
+        <button type="button" class="tab-btn" onclick="openTab(event, 'tab-audio')">🎵 صوت</button>
+      </div>
 
-        <div class="sidebar" id="editorTools" style="display:none;">
-            <div class="tabs">
-                <button type="button" class="tab-btn active" onclick="openTab(event, 'tab-cut')">✂️ قص وصمت</button>
-                <button type="button" class="tab-btn" onclick="openTab(event, 'tab-text')">🔤 نصوص</button>
-                <button type="button" class="tab-btn" onclick="openTab(event, 'tab-color')">🎨 ألوان وأبعاد</button>
-                <button type="button" class="tab-btn" onclick="openTab(event, 'tab-audio')">🎵 صوت وسرعة</button>
-            </div>
-
-            <div id="tab-cut" class="tab-content active">
-                <div class="control-group">
-                    <label>القص اليدوي (بالثواني):</label>
-                    <div class="grid-2">
-                        <input type="number" id="numStart" step="0.1" min="0" placeholder="من">
-                        <input type="number" id="numEnd" step="0.1" min="0.1" placeholder="إلى">
-                    </div>
-                </div>
-                <div class="control-group switch-box">
-                    <div>
-                        <strong>✂️ حذف الصمت تلقائياً (Auto Cut)</strong>
-                        <small>إزالة الفراغات الصوتية لتسريع الرتم</small>
-                    </div>
-                    <input type="checkbox" id="autoSilence">
-                </div>
-                <div class="control-group" id="silenceSettings" style="display:none;">
-                    <label>حساسية الصمت (dB): <span id="dbVal">-35</span>dB</label>
-                    <input type="range" id="silenceDb" min="-50" max="-20" value="-35">
-                </div>
-            </div>
-
-            <div id="tab-text" class="tab-content">
-                <div class="control-group">
-                    <label>النص المراد إضافته:</label>
-                    <input type="text" id="overlayText" placeholder="اكتب هنا (مثال: Casual Edit)...">
-                </div>
-                <div class="grid-2">
-                    <div class="control-group">
-                        <label>لون النص:</label>
-                        <input type="color" id="textColor" value="#ffffff">
-                    </div>
-                    <div class="control-group">
-                        <label>حجم الخط:</label>
-                        <input type="number" id="textSize" value="36" min="14" max="120">
-                    </div>
-                </div>
-                <div class="control-group">
-                    <label>مكان النص:</label>
-                    <select id="textPos">
-                        <option value="bottom">أسفل الفيديو</option>
-                        <option value="center">منتصف الشاشة</option>
-                        <option value="top">أعلى الفيديو</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="tab-color" class="tab-content">
-                <div class="control-group">
-                    <label>أبعاد الفيديو (Aspect Ratio):</label>
-                    <select id="aspectRatio">
-                        <option value="original">الأبعاد الأصلية</option>
-                        <option value="9:16">تيك توك / ريلز (9:16)</option>
-                        <option value="16:9">يوتيوب (16:9)</option>
-                        <option value="1:1">مربع إنستغرام (1:1)</option>
-                    </select>
-                </div>
-                <div class="control-group">
-                    <label>السطوع: <span id="brightVal">0</span></label>
-                    <input type="range" id="brightness" min="-0.5" max="0.5" step="0.05" value="0">
-                </div>
-                <div class="control-group">
-                    <label>التباين: <span id="contrastVal">1</span></label>
-                    <input type="range" id="contrast" min="0.5" max="2" step="0.1" value="1">
-                </div>
-                <div class="control-group">
-                    <label>تشبع الألوان: <span id="satVal">1</span></label>
-                    <input type="range" id="saturation" min="0" max="3" step="0.1" value="1">
-                </div>
-                <div class="control-group">
-                    <label>التدوير والانعكاس:</label>
-                    <select id="transformVideo">
-                        <option value="none">بدون تغيير</option>
-                        <option value="hflip">عكس أفقي (مرآة)</option>
-                        <option value="90">تدوير 90° يمين</option>
-                        <option value="180">قلب 180°</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="tab-audio" class="tab-content">
-                <div class="control-group">
-                    <label>سرعة الفيديو: <span id="speedVal">1.0</span>x</label>
-                    <input type="range" id="videoSpeed" min="0.5" max="2.0" step="0.25" value="1.0">
-                </div>
-                <div class="control-group">
-                    <label>مستوى الصوت الأصلي: <span id="volVal">100</span>%</label>
-                    <input type="range" id="audioVolume" min="0" max="200" step="10" value="100">
-                </div>
-                <div class="control-group">
-                    <label>إضافة موسيقى / صوت خارجي (اختياري):</label>
-                    <input type="file" id="bgAudioInput" accept="audio/*">
-                </div>
-            </div>
-
-            <div class="export-box">
-                <div class="progress-container" id="progressBox" style="display:none;">
-                    <div class="progress-bar" id="progressBar"></div>
-                </div>
-                <p id="statusMsg" class="status-msg">جاهز للمونتاج</p>
-                <button type="button" id="renderBtn" class="btn-render">🚀 تصدير الفيديو النهائي (MP4)</button>
-            </div>
+      <div id="tab-cut" class="tab-content active">
+        <div class="control-group">
+          <label>القص اليدوي (بالثواني):</label>
+          <div class="grid-2">
+            <input type="number" id="numStart" step="0.1" min="0" placeholder="من">
+            <input type="number" id="numEnd" step="0.1" min="0.1" placeholder="إلى">
+          </div>
         </div>
-    </main>
+        <div class="control-group switch-box">
+          <div>
+            <strong>✂️ حذف الصمت تلقائياً</strong>
+            <small>إزالة الفراغات الصوتية</small>
+          </div>
+          <input type="checkbox" id="autoSilence">
+        </div>
+        <div class="control-group" id="silenceSettings" style="display:none;">
+          <label>حساسية الصمت: <span id="dbVal">-35</span>dB</label>
+          <input type="range" id="silenceDb" min="-50" max="-20" value="-35">
+        </div>
+      </div>
 
-    <script src="app.js"></script>
+      <div id="tab-text" class="tab-content">
+        <div class="control-group">
+          <label>النص:</label>
+          <input type="text" id="overlayText" placeholder="اكتب هنا...">
+        </div>
+        <div class="grid-2">
+          <div class="control-group">
+            <label>اللون:</label>
+            <input type="color" id="textColor" value="#ffffff">
+          </div>
+          <div class="control-group">
+            <label>الحجم:</label>
+            <input type="number" id="textSize" value="36" min="14" max="120">
+          </div>
+        </div>
+        <div class="control-group">
+          <label>المكان:</label>
+          <select id="textPos">
+            <option value="bottom">أسفل الفيديو</option>
+            <option value="center">منتصف الشاشة</option>
+            <option value="top">أعلى الفيديو</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tab-color" class="tab-content">
+        <div class="control-group">
+          <label>الأبعاد:</label>
+          <select id="aspectRatio">
+            <option value="original">الأصلية</option>
+            <option value="9:16">تيك توك (9:16)</option>
+            <option value="16:9">يوتيوب (16:9)</option>
+            <option value="1:1">مربع (1:1)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>السطوع: <span id="brightVal">0</span></label>
+          <input type="range" id="brightness" min="-0.5" max="0.5" step="0.05" value="0">
+        </div>
+        <div class="control-group">
+          <label>التباين: <span id="contrastVal">1</span></label>
+          <input type="range" id="contrast" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div class="control-group">
+          <label>التشبع: <span id="satVal">1</span></label>
+          <input type="range" id="saturation" min="0" max="3" step="0.1" value="1">
+        </div>
+        <div class="control-group">
+          <label>التدوير:</label>
+          <select id="transformVideo">
+            <option value="none">بدون</option>
+            <option value="hflip">مرآة</option>
+            <option value="90">90° يمين</option>
+            <option value="180">قلب 180°</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tab-audio" class="tab-content">
+        <div class="control-group">
+          <label>السرعة: <span id="speedVal">1.0</span>x</label>
+          <input type="range" id="videoSpeed" min="0.5" max="2.0" step="0.25" value="1.0">
+        </div>
+        <div class="control-group">
+          <label>الصوت: <span id="volVal">100</span>%</label>
+          <input type="range" id="audioVolume" min="0" max="200" step="10" value="100">
+        </div>
+        <div class="control-group">
+          <label>موسيقى خارجية:</label>
+          <input type="file" id="bgAudioInput" accept="audio/*">
+        </div>
+      </div>
+
+      <div class="export-box">
+        <div class="progress-container" id="progressBox" style="display:none;">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <p id="statusMsg" class="status-msg">جاهز للمونتاج</p>
+        <button type="button" id="renderBtn" class="btn-render">🚀 تصدير الفيديو (MP4)</button>
+      </div>
+    </div>
+  </main>
+  <script src="https://unpkg.com"></script>
+  <script src="app.js"></script>
 </body>
 </html>
