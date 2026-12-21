@@ -1,16 +1,22 @@
-const { createFFmpeg, fetchFile } = FFmpeg;
-const ffmpeg = createFFmpeg({
-    log: true,
-    progress: ({ ratio }) => {
-        if (ratio >= 0 && ratio <= 1) {
-            const pct = Math.round(ratio * 100);
-            document.getElementById('progressBar').style.width = pct + '%';
-            document.getElementById('statusMsg').innerText = `⚙️ جاري المعالجة: ${pct}%`;
-        }
-    }
-});
+let ffmpeg = null;
+let fetchFile = null;
 
-// عناصر الواجهة
+function initFFmpeg() {
+    if (window.FFmpeg) {
+        ffmpeg = window.FFmpeg.createFFmpeg({
+            log: true,
+            corePath: 'https://unpkg.com',
+            progress: ({ ratio }) => {
+                if (ratio >= 0 && ratio <= 1) {
+                    const pct = Math.round(ratio * 100);
+                    document.getElementById('progressBar').style.width = pct + '%';
+                    document.getElementById('statusMsg').innerText = `⚙️ جاري المعالجة: ${pct}%`;
+                }
+            }
+        });
+        fetchFile = window.FFmpeg.fetchFile;
+    }
+}
 const videoInput = document.getElementById('videoInput');
 const videoPreview = document.getElementById('videoPreview');
 const uploadZone = document.getElementById('uploadZone');
@@ -177,7 +183,7 @@ document.getElementById('renderBtn').addEventListener('click', async () => {
     statusMsg.innerText = '⏳ جاري تهيئة محرك FFmpeg...';
 
     try {
-        if (!ffmpeg.isLoaded()) {
+        initFFmpeg(); if (!ffmpeg) { alert("جاري تحميل المحرك، حاول بعد ثوانٍ"); btn.disabled = false; return; } if (!ffmpeg.isLoaded()) {
             await ffmpeg.load();
         }
 
