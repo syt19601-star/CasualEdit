@@ -45,6 +45,7 @@
         <button type="button" class="tab-btn" onclick="openTab(event, 'tab-text')">🔤 نص</button>
         <button type="button" class="tab-btn" onclick="openTab(event, 'tab-color')">🎨 ألوان</button>
         <button type="button" class="tab-btn" onclick="openTab(event, 'tab-audio')">🎵 صوت</button>
+        <button type="button" class="tab-btn" onclick="openTab(event, 'tab-fx')">✨ تأثيرات</button>
       </div>
 
       <div id="tab-cut" class="tab-content active">
@@ -141,6 +142,34 @@
         </div>
       </div>
 
+      <div id="tab-fx" class="tab-content">
+        <div class="control-group">
+          <label>تأثير سينمائي (VFX):</label>
+          <select id="vfxPreset">
+            <option value="none">بدون تأثير</option>
+            <option value="fade">تلاشي ناعم (Fade In/Out)</option>
+            <option value="zoom">تقريب تدريجي (Slow Zoom)</option>
+            <option value="vintage">سينما كلاسيكية (Vintage)</option>
+            <option value="sharpen">زيادة الحدة والوضوح (HDR)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>إضافة شعار أو ملصق (PNG):</label>
+          <input type="file" id="logoInput" accept="image/*">
+        </div>
+        <div class="control-group">
+          <label>جودة التصدير:</label>
+          <select id="exportQuality">
+            <option value="24">عالية (1080p / متوازنة)</option>
+            <option value="18">فائقة (Ultra HD)</option>
+            <option value="28">سريعة (حجم صغير)</option>
+          </select>
+        </div>
+        <button type="button" id="extractAudioBtn" class="btn-upload" style="width:100%;margin-top:8px;background:#8b5cf6;">
+          🎧 استخراج الصوت فقط (MP3)
+        </button>
+      </div>
+
       <div class="export-box">
         <div class="progress-container" id="progressBox" style="display:none;">
           <div class="progress-bar" id="progressBar"></div>
@@ -150,7 +179,8 @@
       </div>
     </div>
   </main>
-  <script src="https://unpkg.comffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+  <script src="https://unpkg.com"></script>
+  <script>if(!window.FFmpeg){document.write('<script src="https://jsdelivr.net"><\/script>')}</script>
   <script src="app.js"></script>
 </body>
 </html>

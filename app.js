@@ -137,150 +137,155 @@ async function createTextImageBlob(text, color, size, width, height, position) {
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }
 
+
+async function loadEngine(statusMsg) {
+  if (!window.FFmpeg) {
+    throw new Error("تعذر تحميل المحرك، تأكد من اتصال الإنترنت وأعد تحديث الصفحة.");
+  }
+  if (!ffmpegInstance) {
+    const { createFFmpeg } = window.FFmpeg;
+    const base = "https://unpkg.com";
+    ffmpegInstance = createFFmpeg({
+      log: true,
+      mainName: 'main',
+      corePath: base + "core-st@0.11.1/dist/ffmpeg-core.js",
+      progress: ({ ratio }) => {
+        if (ratio >= 0 && ratio <= 1) {
+          const pct = Math.round(ratio * 100);
+          document.getElementById('progressBar').style.width = pct + '%';
+          statusMsg.innerText = `⚙️ جاري المعالجة: ${pct}%`;
+        }
+      }
+    });
+  }
+  if (!ffmpegInstance.isLoaded()) {
+    await ffmpegInstance.load();
+  }
+}
+
+document.getElementById('extractAudioBtn').addEventListener('click', async () => {
+  if (!currentVideoFile) return;
+  const statusMsg = document.getElementById('statusMsg');
+  const progressBox = document.getElementById('progressBox');
+  progressBox.style.display = 'block';
+  statusMsg.innerText = '⏳ جاري تحضير استخراج الصوت...';
+  try {
+    await loadEngine(statusMsg);
+    const { fetchFile } = window.FFmpeg;
+    ffmpegInstance.FS('writeFile', 'in.mp4', await fetchFile(currentVideoFile));
+    await ffmpegInstance.run('-i', 'in.mp4', '-vn', '-acodec', 'libmp3lame', '-q:a', '2', 'audio.mp3');
+    const data = ffmpegInstance.FS('readFile', 'audio.mp3');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data.buffer], { type: 'audio/mp3' }));
+    a.download = `CasualEdit_Audio_${Date.now()}.mp3`;
+    a.click();
+    statusMsg.innerText = '✅ تم استخراج الصوت MP3 بنجاح!';
+  } catch (e) {
+    statusMsg.innerText = '❌ ' + e.message;
+  }
+});
+
 document.getElementById('renderBtn').addEventListener('click', async () => {
   if (!currentVideoFile) return;
-
   const btn = document.getElementById('renderBtn');
   const statusMsg = document.getElementById('statusMsg');
   const progressBox = document.getElementById('progressBox');
 
-  if (!window.FFmpeg) {
-    statusMsg.innerText = '❌ لم يتم تحميل محرك FFmpeg، تأكد من الإنترنت.';
-    return;
-  }
-
   btn.disabled = true;
   progressBox.style.display = 'block';
-  statusMsg.innerText = '⏳ جاري تحميل محرك المونتاج...';
+  statusMsg.innerText = '⏳ جاري تشغيل محرك Casual Edit Pro...';
 
   try {
-    if (!ffmpegInstance) {
-      const { createFFmpeg } = window.FFmpeg;
-      ffmpegInstance = createFFmpeg({
-        log: true,
-        mainName: 'main',
-        corePath: 'https://unpkg.comcore-st@0.11.1/dist/ffmpeg-core.js',
-        progress: ({ ratio }) => {
-          if (ratio >= 0 && ratio <= 1) {
-            const pct = Math.round(ratio * 100);
-            document.getElementById('progressBar').style.width = pct + '%';
-            statusMsg.innerText = `⚙️ جاري المعالجة: ${pct}%`;
-          }
-        }
-      });
-    }
-
-    if (!ffmpegInstance.isLoaded()) {
-      await ffmpegInstance.load();
-    }
+    await loadEngine(statusMsg);
     const { fetchFile } = window.FFmpeg;
-    statusMsg.innerText = '📂 جاري قراءة الفيديو...';
+    statusMsg.innerText = '📂 جاري تجهيز الفيديو والطبقات...';
     ffmpegInstance.FS('writeFile', 'input.mp4', await fetchFile(currentVideoFile));
 
-    const bgAudioFile = document.getElementById('bgAudioInput').files[0];
-    if (bgAudioFile) {
-      ffmpegInstance.FS('writeFile', 'bgaudio.mp3', await fetchFile(bgAudioFile));
-    }
+    const bgAudio = document.getElementById('bgAudioInput').files[0];
+    if (bgAudio) ffmpegInstance.FS('writeFile', 'bg.mp3', await fetchFile(bgAudio));
+
+    const logoFile = document.getElementById('logoInput').files[0];
+    if (logoFile) ffmpegInstance.FS('writeFile', 'logo.png', await fetchFile(logoFile));
 
     const hasText = overlayText.value.trim().length > 0;
     if (hasText) {
       const w = videoPreview.videoWidth || 1280;
       const h = videoPreview.videoHeight || 720;
-      const textBlob = await createTextImageBlob(
-        overlayText.value.trim(), textColor.value, textSize.value, w, h, textPos.value
-      );
-      ffmpegInstance.FS('writeFile', 'text.png', await fetchFile(textBlob));
+      const blob = await createTextImageBlob(overlayText.value.trim(), textColor.value, textSize.value, w, h, textPos.value);
+      ffmpegInstance.FS('writeFile', 'text.png', await fetchFile(blob));
     }
 
-    const start = numStart.value;
-    const end = numEnd.value;
+    const start = parseFloat(numStart.value) || 0;
+    const end = parseFloat(numEnd.value) || videoPreview.duration;
+    const dur = Math.max(0.5, end - start);
     const speed = parseFloat(videoSpeed.value);
     const vol = parseInt(audioVolume.value) / 100;
-    const autoSilence = document.getElementById('autoSilence').checked;
-    const silenceDb = document.getElementById('silenceDb').value;
-    const aspect = document.getElementById('aspectRatio').value;
-    const transform = document.getElementById('transformVideo').value;
+    const vfx = document.getElementById('vfxPreset').value;
+    const crf = document.getElementById('exportQuality').value;
 
     let args = ['-ss', `${start}`, '-to', `${end}`, '-i', 'input.mp4'];
-    let inputIndex = 1;
-    let textInputIdx = -1;
-    let audioInputIdx = -1;
+    let idx = 1, textIdx = -1, logoIdx = -1, bgIdx = -1;
 
-    if (hasText) {
-      args.push('-i', 'text.png');
-      textInputIdx = inputIndex++;
-    }
-    if (bgAudioFile) {
-      args.push('-i', 'bgaudio.mp3');
-      audioInputIdx = inputIndex++;
-    }
+    if (hasText) { args.push('-i', 'text.png'); textIdx = idx++; }
+    if (logoFile) { args.push('-i', 'logo.png'); logoIdx = idx++; }
+    if (bgAudio) { args.push('-i', 'bg.mp3'); bgIdx = idx++; }
 
-    let vFilters = [];
-    if (speed !== 1.0) vFilters.push(`setpts=${(1 / speed).toFixed(2)}*PTS`);
+    let vf = [];
+    if (speed !== 1.0) vf.push(`setpts=${(1 / speed).toFixed(2)}*PTS`);
     if (brightness.value != 0 || contrast.value != 1 || saturation.value != 1) {
-      vFilters.push(`eq=brightness=${brightness.value}:contrast=${contrast.value}:saturation=${saturation.value}`);
+      vf.push(`eq=brightness=${brightness.value}:contrast=${contrast.value}:saturation=${saturation.value}`);
     }
-    if (transform === 'hflip') vFilters.push('hflip');
-    else if (transform === '90') vFilters.push('transpose=1');
-    else if (transform === '180') vFilters.push('transpose=2,transpose=2');
+    if (vfx === 'fade') vf.push(`fade=t=in:st=0:d=0.8,fade=t=out:st=${Math.max(0, (dur/speed)-0.8)}:d=0.8`);
+    else if (vfx === 'zoom') vf.push(`zoompan=z='min(zoom+0.0015,1.25)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720`);
+    else if (vfx === 'vintage') vf.push(`curves=vintage`);
+    else if (vfx === 'sharpen') vf.push(`unsharp=5:5:1.2:5:5:0.0`);
 
-    if (aspect === '9:16') {
-      vFilters.push('scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2');
-    } else if (aspect === '16:9') {
-      vFilters.push('scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2');
-    } else if (aspect === '1:1') {
-      vFilters.push('scale=1080:1080:force_original_aspect_ratio=decrease,pad=1080:1080:(ow-iw)/2:(oh-ih)/2');
-    }
+    const tr = document.getElementById('transformVideo').value;
+    if (tr === 'hflip') vf.push('hflip');
+    else if (tr === '90') vf.push('transpose=1');
+    else if (tr === '180') vf.push('transpose=2,transpose=2');
 
-    let aFilters = [];
-    if (autoSilence) {
-      aFilters.push(`silenceremove=start_periods=1:start_duration=0.2:start_threshold=${silenceDb}dB:stop_periods=-1:stop_duration=0.3:stop_threshold=${silenceDb}dB`);
-    }
-    if (speed !== 1.0) aFilters.push(`atempo=${speed}`);
-    if (vol !== 1.0) aFilters.push(`volume=${vol}`);
+    const asp = document.getElementById('aspectRatio').value;
+    if (asp === '9:16') vf.push('scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2');
+    else if (asp === '16:9') vf.push('scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2');
+    else if (asp === '1:1') vf.push('scale=1080:1080:force_original_aspect_ratio=decrease,pad=1080:1080:(ow-iw)/2:(oh-ih)/2');
 
-    let filterComplex = [];
-    let lastV = '0:v';
+    let af = [];
+    if (document.getElementById('autoSilence').checked) {
+      const db = document.getElementById('silenceDb').value;
+      af.push(`silenceremove=start_periods=1:start_duration=0.2:start_threshold=${db}dB:stop_periods=-1:stop_duration=0.3:stop_threshold=${db}dB`);
+    }
+    if (vfx === 'fade') af.push(`afade=t=in:st=0:d=0.8,afade=t=out:st=${Math.max(0, (dur/speed)-0.8)}:d=0.8`);
+    if (speed !== 1.0) af.push(`atempo=${speed}`);
+    if (vol !== 1.0) af.push(`volume=${vol}`);
 
-    if (vFilters.length > 0) {
-      filterComplex.push(`[0:v]${vFilters.join(',')}[v1]`);
-      lastV = 'v1';
+    let fc = [], lastV = '0:v', lastA = '0:a';
+    if (vf.length > 0) { fc.push(`[0:v]${vf.join(',')}[v1]`); lastV = 'v1'; }
+    if (logoFile) {
+      fc.push(`[${logoIdx}:v]scale=120:-1[lg];[${lastV}][lg]overlay=20:20[v2]`);
+      lastV = 'v2';
     }
-    if (hasText) {
-      filterComplex.push(`[${lastV}][${textInputIdx}:v]overlay=0:0[vout]`);
-      lastV = 'vout';
-    }
+    if (hasText) { fc.push(`[${lastV}][${textIdx}:v]overlay=0:0[vout]`); lastV = 'vout'; }
 
-    let lastA = '0:a';
-    if (aFilters.length > 0) {
-      filterComplex.push(`[0:a]${aFilters.join(',')}[a1]`);
-      lastA = 'a1';
-    }
-    if (bgAudioFile) {
-      filterComplex.push(`[${lastA}][${audioInputIdx}:a]amix=inputs=2:duration=first[aout]`);
-      lastA = 'aout';
-    }
+    if (af.length > 0) { fc.push(`[0:a]${af.join(',')}[a1]`); lastA = 'a1'; }
+    if (bgAudio) { fc.push(`[${lastA}][${bgIdx}:a]amix=inputs=2:duration=first[aout]`); lastA = 'aout'; }
 
-    if (filterComplex.length > 0) {
-      args.push('-filter_complex', filterComplex.join(';'));
+    if (fc.length > 0) {
+      args.push('-filter_complex', fc.join(';'));
       args.push('-map', lastV.includes(':') ? lastV : `[${lastV}]`);
       args.push('-map', lastA.includes(':') ? lastA : `[${lastA}]`);
     }
 
-    args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24', '-c:a', 'aac', 'final_output.mp4');
-
-    statusMsg.innerText = '🎬 جاري تصدير الفيديو... لا تغلق الصفحة';
+    args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', crf, '-c:a', 'aac', 'out.mp4');
+    statusMsg.innerText = '🎬 جاري تصدير الفيديو الاحترافي...';
     await ffmpegInstance.run(...args);
 
-    const data = ffmpegInstance.FS('readFile', 'final_output.mp4');
-    const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
-
+    const data = ffmpegInstance.FS('readFile', 'out.mp4');
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `CasualEdit_${Date.now()}.mp4`;
+    a.href = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+    a.download = `CasualEdit_Pro_${Date.now()}.mp4`;
     a.click();
-
-    statusMsg.innerText = '✅ تم التصدير بنجاح! تم حفظ الفيديو.';
+    statusMsg.innerText = '✅ تم التصدير بنجاح بدون علامة مائية إجبارية!';
   } catch (err) {
     console.error(err);
     statusMsg.innerText = '❌ خطأ: ' + err.message;
