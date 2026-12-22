@@ -159,7 +159,7 @@ document.getElementById('renderBtn').addEventListener('click', async () => {
       ffmpegInstance = createFFmpeg({
         log: true,
         mainName: 'main',
-        corePath: 'https://unpkg.com',
+        corePath: 'https://unpkg.comcore-st@0.11.1/dist/ffmpeg-core.js',
         progress: ({ ratio }) => {
           if (ratio >= 0 && ratio <= 1) {
             const pct = Math.round(ratio * 100);
